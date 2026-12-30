@@ -70,22 +70,56 @@ function wikiPlace(p){
     tip:clipWords(firstSentence(p.extract), 26), outdoor:p.type==="Park", img:p.img||p.hero||"", url:p.url||"", extract:p.extract||"", go:{taxi:`Ask for ${p.name}`}};
 }
 
+/* ---------- every city and town (1,000+ people) ---------- */
+const CCITY = {}, CIDX = {};
+const foldIdx = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function countryCities(iso){
+  iso = String(iso||"").toUpperCase();
+  return CCITY[iso] || (CCITY[iso] = fetch(`data/cities/${iso}.json`).then(r=>r.ok?r.json():{tz:[],cities:[]}).catch(()=>{ delete CCITY[iso]; return {tz:[],cities:[]}; }));
+}
+function cityIndex(w){
+  const k = foldIdx(w).slice(0,2).replace(/ /g,"_"); if (k.length<2) return Promise.resolve([]);
+  return CIDX[k] || (CIDX[k] = fetch(`data/cityidx/${k}.json`).then(r=>r.ok?r.json():[]).catch(()=>{ delete CIDX[k]; return []; }));
+}
+async function searchCities(q, n){ const w = foldIdx(q); if (w.length<2) return []; return (await cityIndex(w)).filter(r=>foldIdx(r[0]).startsWith(w)).slice(0, (n||8)*3); }
+const rowToCity = (row, tzs) => ({n:row[0], ll:[row[1],row[2]], pop:row[3], tz:(tzs||[])[row[4]] || (tzs||[])[0] || ""});
+// Finds countries, big cities and any town: "Udaipur", "Udaipur, India", "Springfield United States"
+async function findWorldDeep(q){
+  await loadWorld();
+  const raw = String(q||"").trim(), w = foldIdx(raw);
+  let c = null, name = w;
+  const parts = raw.split(",");
+  if (parts.length>1){ const cq = fold(parts.slice(1).join(",")); c = WORLD.find(x=>[x.n,x.o,...(x.alt||[])].map(fold).includes(cq)) || null; if (c) name = foldIdx(parts[0]); }
+  if (!c){ for (const x of WORLD){ const cn = foldIdx(x.n); if (w.endsWith(" "+cn) && w.length>cn.length+1){ c = x; name = w.slice(0, -cn.length).trim(); break; } } }
+  if (c){
+    const cc = await countryCities(c.iso), row = cc.cities.find(r=>foldIdx(r[0])===name) || cc.cities.find(r=>foldIdx(r[0]).startsWith(name+" "));
+    return row ? {c, city:row[0], row:rowToCity(row, cc.tz)} : {c, city:null};
+  }
+  const quick = findWorld(raw); if (quick) return quick;
+  const r = (await cityIndex(w)).find(x=>foldIdx(x[0])===w);
+  if (r){ const cc = await countryCities(r[1]), row = cc.cities.find(x=>x[0]===r[0]); const cw = worldByIso(r[1]); if (cw) return {c:cw, city:r[0], row:row?rowToCity(row, cc.tz):null}; }
+  return null;
+}
+
+// One city of a guide, from {n, ll:[lat,lng], tz, cap, pop}
+function cityObj(c, ct, pack){
+  const cur = (c.cur[0]||{}).c || "USD", budgetLocal = usdTo(60, cur), audioLocal = usdTo(10, cur);
+  const w = (pack && pack.cities && pack.cities[ct.n]) || {}, s = w.summary;
+  const sizeTxt = ct.pop ? (ct.pop>=1e6 ? `City of ${fmtBig(ct.pop)} people` : ct.pop>=1e5 ? `City in ${c.n}` : `Town in ${c.n}`) : `${c.sub||c.reg}`;
+  return {name:ct.n, blurb:clipWords(s && s.desc ? cap1(s.desc) : (ct.cap ? `Capital of ${c.n}` : sizeTxt), 12), tz:ct.tz||c.tz[0]||"UTC", lat:ct.ll[0], lng:ct.ll[1],
+    budget:budgetLocal?roundNice(budgetLocal):200, audio:audioLocal?roundNice(audioLocal):10,
+    facts:{"Capital":c.cap||"—", "Language":(c.lang[0]||"—"), "Drives on":c.drive, ...(ct.pop?{"People":"≈ "+fmtBig(ct.pop)}:{})}, card:"Ask at the station about travel cards and day passes.", taxi:"Local taxis and ride apps",
+    climate:climateOf(c.temp, ct.ll[0]), airport:[], places:(w.places||[]).filter(p=>p.lat!=null).slice(0,8).map(wikiPlace), food:[]};
+}
+
 // Build a guide in the same shape the AI makes, from built-in data + Wikipedia
-function worldGuide(c, wantCity, pack){
+function worldGuide(c, wantCity, pack, wantRow){
   const cur = (c.cur[0]||{}).c || "USD", budgetLocal = usdTo(60, cur), audioLocal = usdTo(10, cur);
   const builtIn = new Set(Object.values(DATA).filter(d=>!d.gen).map(d=>fold(d.name)));
-  let list = c.cities.filter(x=>!builtIn.has(fold(x.n)));
-  if (wantCity){ const i = list.findIndex(x=>x.n===wantCity); if (i>3){ const [x] = list.splice(i,1); list.splice(3,0,x); } }
-  list = list.slice(0,4);
+  let list = c.cities.filter(x=>!builtIn.has(fold(x.n))).slice(0,4);
+  if (wantRow && !list.some(x=>fold(x.n)===fold(wantRow.n)) && !builtIn.has(fold(wantRow.n))) list.push(wantRow);   // a smaller city joins the guide
   const em = c.em ? [["Police",c.em.police],["Ambulance",c.em.ambulance],["Fire",c.em.fire]].filter(x=>x[1]) : [["Emergency (mobile)","112"]];
-  const pc = (pack && pack.cities) || {};
-  const cities = list.map(ct=>{
-    const w = pc[ct.n] || {}, s = w.summary;
-    return {name:ct.n, blurb:clipWords(s && s.desc ? cap1(s.desc) : (ct.cap ? `Capital of ${c.n}` : `${c.sub||c.reg}`), 12), tz:ct.tz||c.tz[0]||"UTC", lat:ct.ll[0], lng:ct.ll[1],
-      budget:budgetLocal?roundNice(budgetLocal):200, audio:audioLocal?roundNice(audioLocal):10,
-      facts:{"Capital":c.cap||"—", "Language":(c.lang[0]||"—"), "Drives on":c.drive}, card:"Ask at the station about travel cards and day passes.", taxi:"Local taxis and ride apps",
-      climate:climateOf(c.temp, ct.ll[0]), airport:[], places:(w.places||[]).filter(p=>p.lat!=null).slice(0,8).map(wikiPlace), food:[]};
-  });
+  const cities = list.map(ct=>cityObj(c, ct, pack));
   return {country:c.n, iso2:c.iso, capital:c.cap, language:c.lang.slice(0,3).join(", "), currency:cur, currencyName:(c.cur[0]||{}).n||"", plug:"", drive:c.drive,
     visa:"Check your government’s travel advice and the official embassy website before you book.", best:"", blurb:clipWords(`${c.sub||c.reg} · ${c.cap?"capital "+c.cap:""}`, 7),
     emergency:em, tipping:[], phrases:{lang:"en", list:[]}, sim:"An eSIM connects you the moment you land.", ticketSites:[], events:[], more:[], cities, world:true};
@@ -136,21 +170,31 @@ const generateWithAI = generate;
 generate = async function(q){
   q = String(q||"").trim(); if (!q) return;
   await loadWorld();
-  const hit = findWorld(q);
+  const hit = await findWorldDeep(q);
   if (!hit){   // not in the world list: the AI can still try (e.g. a small town)
     if (await getSample()) return generateWithAI(q);
     state.genStatus = {q, status:"error", msg:`We couldn’t find “${q}”. Try a country name, or a big city such as Mumbai, Lyon or Nairobi.`}; renderHome(); return;
   }
   const c = hit.c;
-  // If this country was already built, just open the right city
+  if (!hit.row && hit.city){ const top = c.cities.find(x=>x.n===hit.city); if (top) hit.row = top; }
+  // A city that already has its own built-in guide (Dubai, Paris…) opens that guide
+  if (hit.city){ const bi = Object.keys(DATA).find(k=>!DATA[k].gen && fold(DATA[k].name)===fold(hit.city) && (countryOf(k)||{}).iso===c.iso); if (bi){ openCity(bi); return; } }
+  // If this country was already built, open the city, adding it to the guide if it's new
   const already = state.gen[c.n];
   if (already && already.world){
-    const k = hit.city ? keyOfCity(c.n, hit.city) : (COUNTRIES[c.n]||{}).cities && COUNTRIES[c.n].cities.find(x=>DATA[x] && DATA[x].gen);
+    let k = hit.city ? keyOfCity(c.n, hit.city) : (COUNTRIES[c.n]||{}).cities && COUNTRIES[c.n].cities.find(x=>DATA[x] && DATA[x].gen);
+    if (!k && hit.row){
+      const ct = cityObj(c, hit.row, WIKI[c.iso]); already.cities.push(ct);
+      integrate(already); applyCustom(); save(); k = keyOfCity(c.n, hit.row.n);
+      if (k){ openCity(k); toast(`${hit.row.n} added to your ${c.n} guide`);
+        if (!ct.places.length) wikiNear(ct.lat, ct.lng).then(ps=>{ if (ps.length){ ct.places = ps.slice(0,8).map(wikiPlace); integrate(already); applyCustom(); save(); refreshIfShowing(c.n); } });
+        return; }
+    }
     if (k){ openCity(k); return; }
   }
   state.genStatus = {q, status:"loading", chars:0}; renderHome(); globeTo(c.iso);
   const pack = await Promise.race([wikiPack(c.iso), new Promise(r=>setTimeout(()=>r(null), 6000))]);
-  const g = worldGuide(c, hit.city, pack);
+  const g = worldGuide(c, hit.city, pack, hit.row);
   if (!g.cities.length){ state.genStatus = null; const co = COUNTRIES[c.n]; if (co) openCity(co.cities[0]); return; }
   state.gen[c.n] = g; integrate(g); applyCustom(); state.genStatus = null; save();
   const k = keyOfCity(c.n, hit.city || g.cities[0].name) || COUNTRIES[c.n].cities.find(x=>DATA[x] && DATA[x].gen);
@@ -158,7 +202,7 @@ generate = async function(q){
   toast(`Your guide to ${c.n} is ready`);
   // background: landmarks for cities not in the pack, then the AI extras
   (async()=>{
-    if (!pack){ const p2 = await wikiPack(c.iso); if (p2){ const g2 = worldGuide(c, hit.city, p2); g2.cities.forEach((ct,i)=>{ if (g.cities[i] && !g.cities[i].places.length) g.cities[i].places = ct.places; if (g.cities[i]) g.cities[i].blurb = ct.blurb; }); } }
+    if (!pack){ const p2 = await wikiPack(c.iso); if (p2){ const g2 = worldGuide(c, hit.city, p2, hit.row); g2.cities.forEach((ct,i)=>{ if (g.cities[i] && !g.cities[i].places.length) g.cities[i].places = ct.places; if (g.cities[i]) g.cities[i].blurb = ct.blurb; }); } }
     if (await topUpPlaces(c, g) || !pack){ state.gen[c.n] = g; integrate(g); applyCustom(); save(); refreshIfShowing(c.n); }
     aiEnrich(c, hit.city || g.cities[0].name);
   })();
@@ -190,7 +234,7 @@ function aboutCard(){
       ${fact("Drives on the", c.drive.toLowerCase())}${fact("Time zone", (c.tz||[]).length>3 ? `${c.tz.length} time zones` : (c.tz||[]).join(", "))}${fact("Region", c.sub||c.reg)}
       ${fact("Government", c.gov)}${fact("Independence", /^\d{4}$/.test(String(c.indep)) && +c.indep>=1700 ? c.indep : "")}${fact("National dish", c.dish)}${fact("Emergency", em)}${fact("Internet domain", c.tld)}
     </div>
-    ${c.cities.length>1 ? `<div class="aboutrow"><span class="small">Cities</span>${c.cities.slice(0,5).map(x=>`<button class="toggle" data-dest="${esc(x.n)}">${esc(x.n)}</button>`).join("")}</div>` : ""}
+    <div class="aboutrow"><span class="small">Cities</span>${c.cities.slice(0,5).map(x=>`<button class="toggle" data-dest="${esc(x.n)}, ${esc(c.n)}">${esc(x.n)}</button>`).join("")}<button class="toggle allc" data-allcities="${c.iso}">All cities and towns →</button></div>
     ${nb.length ? `<div class="aboutrow"><span class="small">Neighbours</span>${nb.map(x=>`<button class="toggle" data-dest="${esc(x.n)}">${flagOf(x.iso)} ${esc(x.n)}</button>`).join("")}</div>` : ""}
   </section>`;
 }
@@ -215,3 +259,47 @@ if (typeof detailDialog === "function"){
 }
 
 loadWorld();
+
+
+/* ---------- browse every city and town of a country ---------- */
+async function allCitiesDialog(iso){
+  const c = worldByIso(iso); if (!c) return;
+  const d = gmDialog(), cc = await countryCities(iso), rows = cc.cities;
+  d.innerHTML = `<div class="dlg allcdlg"><div class="ach"><span class="aflag" aria-hidden="true">${flagOf(iso)}</span><div><h3>Cities and towns in ${esc(c.n)}</h3><span class="small">${rows.length.toLocaleString("en")} places with 1,000+ people · biggest first</span></div></div>
+    <input type="search" id="acQ" placeholder="Search ${esc(c.n)}…" aria-label="Search cities in ${esc(c.n)}" autocomplete="off">
+    <div class="aclist" id="acList" role="list"></div><p class="small" id="acMore"></p>
+    <div class="row"><button class="btn" id="acClose">Close</button></div></div>`;
+  const list = d.querySelector("#acList"), more = d.querySelector("#acMore"), inp = d.querySelector("#acQ");
+  const draw = () => {
+    const w = foldIdx(inp.value), hits = w ? rows.filter(r=>foldIdx(r[0]).includes(w)) : rows, show = hits.slice(0, 300);
+    list.innerHTML = show.map(r=>`<button role="listitem" data-dest="${esc(r[0])}, ${esc(c.n)}"><b>${esc(r[0])}</b><span class="small">${r[3]>=1e6?fmtBig(r[3]):Number(r[3]).toLocaleString("en")} people</span></button>`).join("") || `<p class="small">No place called “${esc(inp.value)}” in ${esc(c.n)}.</p>`;
+    more.textContent = hits.length>300 ? `Showing the biggest 300 of ${hits.length.toLocaleString("en")}. Type to find the rest.` : "";
+  };
+  inp.oninput = draw; draw();
+  d.querySelector("#acClose").onclick = () => d.close();
+  if (!d.open) d.showModal(); setTimeout(()=>inp.focus(), 50);
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-allcities]"); if (b) allCitiesDialog(b.dataset.allcities); });
+
+/* ---------- home search: suggest any city or town ---------- */
+let SUG_T = 0;
+document.addEventListener("input", e => {
+  if (e.target.id !== "destQ") return;
+  const inp = e.target, q = inp.value.trim(); clearTimeout(SUG_T); if (foldIdx(q).length < 2) return;
+  SUG_T = setTimeout(async () => {
+    await loadWorld(); const hits = await searchCities(q, 8), box = document.getElementById("suggest");
+    if (!box || inp.value.trim() !== q || !hits.length) return;
+    const have = new Set([...box.querySelectorAll("[data-dest]")].map(b=>foldIdx(b.dataset.dest.split(",")[0])));
+    const placeholder = box.querySelector('[data-dest] .small') && box.children.length===1 && /Build a guide/.test(box.textContent);
+    if (placeholder) box.innerHTML = "";
+    const room = 8 - box.children.length;
+    const uniq = hits.filter(r=>{ const k = foldIdx(r[0])+"|"+r[1]; if (have.has(foldIdx(r[0])) || have.has(k)) return false; have.add(k); return true; });   // one row per name and country
+    uniq.slice(0, Math.max(3, room)).forEach(r=>{
+      const c = worldByIso(r[1]); if (!c) return;
+      const b = document.createElement("button"); b.setAttribute("role","option"); b.dataset.dest = `${r[0]}, ${c.n}`;
+      b.innerHTML = `<span aria-hidden="true">${flagOf(r[1])}</span><b>${esc(r[0])}</b><span class="small">${esc(c.n)}${r[2]>=1e5?` · ${fmtBig(r[2])}`:""}</span>`;
+      box.appendChild(b);
+    });
+    box.hidden = false;
+  }, 140);
+});

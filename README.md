@@ -10,6 +10,7 @@ This is the clean rebuild. It has the same features as before, split into organi
 
 Search any of the 250 countries and territories, or one of their main cities (for example "Mumbai" or "Nairobi, Kenya"). A guide opens straight away. It has:
 
+- **Every city and town with 1,000+ people (about 112,000)**, stored on your site per country (`data/cities/`) with a quick search index (`data/cityidx/`). Type any town on the home page, or open **All cities and towns** on a country's page. Each city you open is added to that country's guide.
 - **Facts built into your site** (`data/countries.json`): capital, population, area, languages, currency, calling code, the side of the road people drive on, time zones, government, independence year, national dish, emergency numbers, neighbouring countries, and up to 5 main cities with map positions.
 - **A description, photos and top sights from Wikipedia.** These are saved onto your site at every deploy (`data/wiki/`, made by `scripts/fetch-wikipedia.mjs`). Cities not covered there are fetched through your own server (`/api/wiki`) and kept on Netlify's CDN for 30 days.
 - **AI extras, if you add `ANTHROPIC_API_KEY`:** ticket prices, restaurants, phrases, tipping, events and tips are added in the background.
@@ -110,7 +111,7 @@ The footer no longer links to it. To open it, add `#partners` to your site addre
 - **Small change:** open the file, click ✏️, edit, then **Commit changes**. It goes live in about a minute.
 - **Bigger change:** press `.` on the repo page to open the full editor in your browser.
 - **Find the right file:** every JS file starts with a one-line description. Search the repo (press `/` on GitHub) for a word you can see on screen.
-- **Phones keep a copy for offline use.** Pages refresh automatically. If someone still sees an old version after a big change, open `sw.js` and raise the number in `guideme-v7`.
+- **Phones keep a copy for offline use.** Pages refresh automatically. If someone still sees an old version after a big change, open `sw.js` and raise the number in `guideme-v8`.
 
 ## What changed in the rebuild
 

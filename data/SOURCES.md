@@ -4,7 +4,7 @@
 
 - **Countries, capitals, languages, currencies, borders, calling codes:** mledoze/countries ("world-countries"), ODbL 1.0.
 - **Population, national dish, government type, independence year, average temperature:** samayo/country-json, MIT.
-- **Main cities and their locations:** GeoNames via "all-the-cities", CC BY 4.0.
+- **All cities and towns (1,000+ people), their locations and population:** GeoNames via "all-the-cities", CC BY 4.0. Stored in `cities/<ISO>.json` and the search index `cityidx/`.
 - **Time zones:** "countries-and-timezones" (IANA tz database), MIT.
 - **Emergency numbers:** "emergency-numbers" (from Wikipedia's list of emergency telephone numbers).
 

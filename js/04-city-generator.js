@@ -4,7 +4,7 @@ function integrate(g){
   if (!FX[cur] && +g.usdPerUnit>0) FX[cur] = +g.usdPerUnit;
   const num = (v,d) => (v!==null && v!=="" && isFinite(+v)) ? +v : d;
   const keys = [];
-  (g.cities||[]).slice(0,4).forEach((ct,ci)=>{
+  (g.cities||[]).slice(0,60).forEach((ct,ci)=>{   // world guides grow one city at a time as people open them
     const k = `g${iso.toLowerCase()}${ci}`; keys.push(k);
     const places = (ct.places||[]).slice(0,8).map((p,j)=>({id:`${k}p${j}`, icon:p.icon||"📍", name:p.name||"Place", type:p.type||"Landmark", desc:p.desc||"", hours:p.hours||"Check locally", dur:Math.max(0.5,num(p.dur,1.5)), adult:num(p.adult,0)===-1?-1:Math.max(0,num(p.adult,0)), child:num(p.child,0)===-1?-1:Math.max(0,num(p.child,0)), img:p.img||"", wiki:p.url||"", about:p.extract||"", lat:num(p.lat,num(ct.lat,0)), lng:num(p.lng,num(ct.lng,0)), peak:Array.isArray(p.peak)&&p.peak.length===2?p.peak.map(Number):[11,16], best:p.best||"Any time", tip:p.tip||"", gem:!!p.gem, _g:p}));
     const food = (ct.food||[]).slice(0,6).map(f=>({icon:f.icon||"🍽️", name:f.name||"Restaurant", cuisine:f.cuisine||"Local", level:Math.min(4,Math.max(1,Math.round(num(f.level,2)))), area:f.area||"", avg:Math.max(0,num(f.avg,0)), lat:num(f.lat,num(ct.lat,0)), lng:num(f.lng,num(ct.lng,0)), halal:!!f.halal, veg:!!f.veg, family:!!f.family}));
