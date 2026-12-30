@@ -21,6 +21,7 @@ export default async () => json({
   hotels: false,
   videos: !!process.env.YOUTUBE_API_KEY,
   sheet: !!process.env.SHEET_HOOK_URL,
+  shared: true,
   weather: true,
   fx: true
 }, 200, 600);

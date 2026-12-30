@@ -41,6 +41,15 @@ let sent=null; const of=globalThis.fetch; globalThis.fetch=async(u,o)=>{ if(Stri
 ok("signin forwards to sheet with geo + key", s==200 && JSON.parse(t).ok && sent.key=="s" && sent.country=="United Arab Emirates" && sent.city=="Dubai", t+" "+JSON.stringify(sent));
 [s,h,t] = await call("signin.mjs","https://guidemecity.netlify.app/api/signin",{method:"POST",headers:O,body:JSON.stringify({event:"hack"})}); ok("signin rejects unknown events", s==400, s);
 [s,h,t] = await call("signin.mjs","https://guidemecity.netlify.app/api/signin",{method:"POST",headers:{...O,origin:"https://evil.example"},body:"{}"}); ok("signin blocks other sites", s==403, s);
+const MEM = new Map(); globalThis.__GM_STORE = { get: async k => MEM.has(k) ? JSON.parse(MEM.get(k)) : null, setJSON: async (k,v) => { MEM.set(k, JSON.stringify(v)); }, delete: async k => { MEM.delete(k); }, list: async ({prefix}) => ({blobs:[...MEM.keys()].filter(k=>k.startsWith(prefix)).sort().map(key=>({key}))}) };
+[s,h,t] = await call("docs.mjs","https://guidemecity.netlify.app/api/docs",{method:"POST",headers:O,body:JSON.stringify({c:"groups",id:"ABC123",data:{name:"Trip",members:{a:1}}})}); ok("shared data: save", s==200, t);
+[s,h,t] = await call("docs.mjs","https://guidemecity.netlify.app/api/docs?c=groups&id=ABC123"); ok("shared data: read back", JSON.parse(t).exists && JSON.parse(t).data.name=="Trip", t);
+await call("docs.mjs","https://guidemecity.netlify.app/api/docs",{method:"POST",headers:O,body:JSON.stringify({c:"meet",id:"u1",data:{at:1}})}); await call("docs.mjs","https://guidemecity.netlify.app/api/docs",{method:"POST",headers:O,body:JSON.stringify({c:"meet",id:"u2",data:{at:5}})});
+[s,h,t] = await call("docs.mjs","https://guidemecity.netlify.app/api/docs?c=meet&order=at&dir=desc&limit=10"); ok("shared data: list newest first", JSON.parse(t).docs.map(d=>d.id).join()=="u2,u1", t);
+[s,h,t] = await call("docs.mjs","https://guidemecity.netlify.app/api/docs?c=passwords&id=x"); ok("shared data: only known collections", s==400, s);
+[s,h,t] = await call("docs.mjs","https://guidemecity.netlify.app/api/docs",{method:"POST",headers:O,body:JSON.stringify({c:"groups",id:"X",data:{big:"x".repeat(70000)}})}); ok("shared data: rejects huge items", s==413, s);
+[s,h,t] = await call("docs.mjs","https://guidemecity.netlify.app/api/docs",{method:"POST",headers:{...O,origin:"https://evil.example"},body:"{}"}); ok("shared data: blocks other sites", s==403, s);
+[s,h,t] = await call("docs.mjs","https://guidemecity.netlify.app/api/docs?c=groups&id=ABC123",{method:"DELETE",headers:O}); ok("shared data: delete", s==200 && !MEM.has("groups/ABC123"), t);
 globalThis.Netlify={env:{get:k=>({ANTHROPIC_API_KEY:"sk"})[k]}};
 globalThis.fetch = async () => new Response('data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}\n\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}\n\n');
 const ai = await import(base+"edge-functions/ai.js");

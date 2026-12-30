@@ -29,7 +29,8 @@ Visitor's browser ── index.html + css/ + js/ + data/   (plain files, no buil
                 ├── Open-Meteo      weather          (free, no key)
                 ├── Frankfurter     exchange rates   (free, no key)
                 ├── YouTube         travel videos
-                └── Google Sheet    sign-ups, log-ins and log-outs
+                ├── Google Sheet    sign-ups, log-ins and log-outs
+                └── Netlify Blobs   shared data: friends groups, votes, chat, leaderboard, meet travellers
 ```
 
 At each deploy, Netlify also runs `scripts/fetch-wikipedia.mjs`. It saves Wikipedia text and photos for every country onto the site, and stops after 2½ minutes so a deploy can never hang.
@@ -46,6 +47,7 @@ At each deploy, Netlify also runs `scripts/fetch-wikipedia.mjs`. It saves Wikipe
 | `js/20-world-guides.js` | Every country and city: instant guides, the About card, all cities and towns, city search. |
 | `js/21-new-look.js` | City photo gallery header, filters button, page background. |
 | `js/22-alive.js` | Play & earn, daily world quiz, Did you know, videos and 360°, motion, log-out logging, `#partners`. |
+| `js/23-shared-data.js` | Connects groups, votes, chat, leaderboard, Meet travellers and Travel twin to your site's own storage. |
 | `js/vendor/` | three.js (3D globe) and the QR code library. |
 | `assets/img/` | Built-in city photos, globe textures. |
 | `icons/`, `manifest.webmanifest`, `sw.js` | Install to home screen and offline use. |
@@ -53,7 +55,8 @@ At each deploy, Netlify also runs `scripts/fetch-wikipedia.mjs`. It saves Wikipe
 | `data/cities/<ISO>.json` | Every city and town with 1,000+ people, one file per country (about 112,000). |
 | `data/cityidx/<xx>.json` | City search index, by the first two letters. |
 | `data/SOURCES.md` | Where the data comes from, with licences. |
-| `netlify/functions/` | The server: `health`, `fx`, `weather`, `place`, `photo`, `wiki`, `videos`, `hotels`, `signin`. |
+| `netlify/functions/` | The server: `health`, `fx`, `weather`, `place`, `photo`, `wiki`, `videos`, `hotels`, `signin`, `docs` (shared data). |
+| `package.json` | Only gives the server its storage library (`@netlify/blobs`). The website itself has no build. |
 | `netlify/edge-functions/ai.js` | The AI endpoint. It streams, so long answers don't time out. |
 | `netlify/lib/` | Code shared by the functions (security checks, Wikipedia). |
 | `scripts/fetch-wikipedia.mjs` | Runs on Netlify at each deploy (see above). |
@@ -107,13 +110,14 @@ Without Supabase, accounts are saved on each device. To use real accounts that w
 - **Through Claude:** ask in the chat. Changes are tested, then pushed here, and Netlify publishes them.
 - **On GitHub:** open a file, click ✏️, edit, then **Commit changes**. For bigger edits, press `.` on the repo page to open the web editor.
 - **Hold updates for approval:** turn on **Netlify → Deploys → Stop auto publishing**, then click **Publish deploy** when you're ready.
-- **Phones keep an offline copy.** After a big change, raise the number in `guideme-v10` in `sw.js` so everyone gets the new version.
+- **Phones keep an offline copy.** After a big change, raise the number in `guideme-v11` in `sw.js` so everyone gets the new version.
 - **Partners and admin page:** add `#partners` to the site address while logged in.
 
 ## Features
 
 - **Every country and city:** search any of the 250 countries and territories, or any of about 112,000 cities and towns. A guide opens straight away, with facts, a Wikipedia description and photos, and top sights. Each city you open is added to its country's guide. **All cities and towns →** lists a whole country.
 - **City pages:** a photo gallery, local time and weather, places with filters, a day planner, map, food, tips, tour guides, tickets, a passport of stamps, and a travel kit.
+- **Travel with friends:** start a group and share its code; friends join from the same site, vote on places and split costs. Meet travellers, the leaderboard, Travel twin and the traveller chat all work for everyone on your site. The data is kept in your Netlify site's own storage (Netlify Blobs), or in Supabase if you set that up.
 - **Play & earn:** day streak, points, stamps, daily missions, a **daily world quiz**, a city quiz and a rewards shop.
 - **Did you know?** facts with read-aloud, and a story for each sight.
 - **Watch & explore:** 360° street views and travel videos.

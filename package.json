@@ -1,0 +1,9 @@
+{
+  "name": "guideme-city",
+  "private": true,
+  "description": "GuideMe City. The website needs no build; this file only gives the Netlify functions their storage library.",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^10.7.13"
+  }
+}
