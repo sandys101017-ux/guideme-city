@@ -7,10 +7,14 @@ import { countryPack } from "../netlify/lib/wiki.mjs";
 const list = JSON.parse(fs.readFileSync("data/countries.json", "utf8"));
 const only = process.argv[2] ? process.argv[2].split(",") : null;
 fs.mkdirSync("data/wiki", { recursive: true });
-let done = 0, failed = 0, i = 0;
+let done = 0, failed = 0, skipped = 0, i = 0;
+// Time limit so a deploy never hangs here. Countries not saved in time are fetched live by the app (/api/wiki).
+const LIMIT_MS = (Number(process.env.WIKI_BUILD_SECONDS) || 150) * 1000;
 const todo = list.filter(c => !only || only.includes(c.iso));
+const t = Date.now();
 async function worker() {
   while (i < todo.length) {
+    if (Date.now() - t > LIMIT_MS) { skipped = todo.length - i; i = todo.length; break; }
     const c = todo[i++];
     try {
       const pack = await countryPack(c);
@@ -18,6 +22,5 @@ async function worker() {
     } catch (e) { failed++; }
   }
 }
-const t = Date.now();
 await Promise.all(Array.from({ length: 6 }, worker));
-console.log(`Wikipedia: saved ${done} countries, ${failed} missed, in ${Math.round((Date.now() - t) / 1000)}s`);
+console.log(`Wikipedia: saved ${done} countries, ${failed} missed, ${skipped} left for live fetching, in ${Math.round((Date.now() - t) / 1000)}s`);

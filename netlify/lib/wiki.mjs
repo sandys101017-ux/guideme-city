@@ -5,7 +5,7 @@ const API = "https://en.wikipedia.org/w/api.php", REST = "https://en.wikipedia.o
 
 async function get(url) {
   for (let i = 0; i < 3; i++) {
-    const r = await fetch(url, { headers: { "User-Agent": UA, "Api-User-Agent": UA, Accept: "application/json" } });
+    let r; try { r = await fetch(url, { headers: { "User-Agent": UA, "Api-User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(8000) }); } catch { continue; }   // never wait more than 8 s for one answer
     if (r.status === 429 || r.status >= 500) { await new Promise(res => setTimeout(res, 800 * (i + 1))); continue; }
     if (!r.ok) return null;
     return r.json();
