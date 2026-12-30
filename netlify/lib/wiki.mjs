@@ -24,10 +24,18 @@ export function sized(orig, w) {
   const m = src.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/(.+)\/([^/]+)$/);
   return m ? `${m[1]}/thumb/${m[2]}/${m[3]}/${w}px-${m[3]}` : src;
 }
+// A bigger copy of a Wikipedia thumbnail: swap the width in its own address (keeps names like "lossy-page1-"),
+// never wider than the original. Plain JPEG/PNG originals that are small enough are used as they are.
+export function bigger(thumb, orig, w) {
+  if (!thumb) return "";
+  const ow = orig && orig.width || 0, want = ow ? Math.min(w, ow) : w;
+  if (ow && ow <= w && orig.source && /\.(jpe?g|png|webp)$/i.test(orig.source)) return orig.source;
+  return /\/(?:(?:lossy-)?page\d+-)?\d+px-[^/]+$/.test(thumb) ? thumb.replace(/\/((?:lossy-)?page\d+-)?\d+px-([^/]+)$/, `/$1${want}px-$2`) : thumb;
+}
 const pick = d => d && d.type !== "disambiguation" && d.extract ? {
   title: d.title, desc: d.description || "", extract: d.extract,
   img: d.thumbnail && isPhoto(d.thumbnail.source) ? d.thumbnail.source : "",
-  hero: d.originalimage && isPhoto(d.originalimage.source) ? sized(d.originalimage, 1280) : "",
+  hero: d.thumbnail && isPhoto(d.thumbnail.source) ? bigger(d.thumbnail.source, d.originalimage, 1280) : "",
   url: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page || ""
 } : null;
 
@@ -55,7 +63,7 @@ function typeOf(t) {
 // Most-visited sights within radius (m) of lat,lng, ranked by Wikipedia page views.
 export async function landmarks(lat, lng, radius = 10000, limit = 8) {
   const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", generator: "geosearch", ggscoord: `${lat}|${lng}`,
-    ggsradius: String(Math.min(10000, radius)), ggslimit: "60", ggsnamespace: "0", prop: "coordinates|pageimages|description|pageviews|info",
+    ggsradius: String(Math.min(10000, radius)), ggslimit: "50", pilimit: "50", ggsnamespace: "0", prop: "coordinates|pageimages|description|pageviews|info",
     piprop: "thumbnail|original", pithumbsize: "800", pvipdays: "30", origin: "*" });
   const d = await get(API + "?" + q);
   const pages = (d && d.query && d.query.pages) || [];
@@ -73,7 +81,7 @@ export async function landmarks(lat, lng, radius = 10000, limit = 8) {
     const [type, icon] = typeOf((p.description || "") + " " + p.title);
     const ok = p.thumbnail && isPhoto(p.thumbnail.source);
     return { name: p.title, desc: p.description || "", extract: (extracts[p.title] || "").replace(/\s+/g, " ").trim(), img: ok ? p.thumbnail.source : "",
-      hero: ok && p.original ? sized({ source: p.original.source, width: p.original.width }, 1280) : "",
+      hero: ok ? bigger(p.thumbnail.source, p.original, 1280) : "",
       lat: Math.round(p.coordinates[0].lat * 1e5) / 1e5, lng: Math.round(p.coordinates[0].lon * 1e5) / 1e5, type, icon, views,
       url: "https://en.wikipedia.org/wiki/" + encodeURIComponent(p.title.replace(/ /g, "_")) };
   });

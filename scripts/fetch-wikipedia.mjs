@@ -9,8 +9,8 @@ const only = process.argv[2] ? process.argv[2].split(",") : null;
 fs.mkdirSync("data/wiki", { recursive: true });
 let done = 0, failed = 0, skipped = 0, i = 0;
 // Time limit so a deploy never hangs here. Countries not saved in time are fetched live by the app (/api/wiki).
-const LIMIT_MS = (Number(process.env.WIKI_BUILD_SECONDS) || 150) * 1000;
-const todo = list.filter(c => !only || only.includes(c.iso));
+const LIMIT_MS = (Number(process.env.WIKI_BUILD_SECONDS) || 200) * 1000;
+const todo = list.filter(c => !only || only.includes(c.iso)).sort((a, b) => (b.pop || 0) - (a.pop || 0));   // most-visited countries first
 const t = Date.now();
 async function worker() {
   while (i < todo.length) {
@@ -22,5 +22,5 @@ async function worker() {
     } catch (e) { failed++; }
   }
 }
-await Promise.all(Array.from({ length: 6 }, worker));
+await Promise.all(Array.from({ length: 10 }, worker));
 console.log(`Wikipedia: saved ${done} countries, ${failed} missed, ${skipped} left for live fetching, in ${Math.round((Date.now() - t) / 1000)}s`);

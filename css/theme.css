@@ -412,3 +412,7 @@ html body .pbtns .btn{white-space:nowrap}
   html body .pbtns .btn{padding:10px 12px;font-size:.9rem}
   html body .badges{grid-template-columns:1fr 1fr}
 }
+/* the city's illustrated scene sits behind the main photo, so a photo that can't load never leaves a grey box */
+.gi0 .giart{position:absolute;inset:0;z-index:0}
+.gi0 .giart svg{width:100%;height:100%;display:block}
+.gi0 > img,.gi0 > .giBtn{position:relative;z-index:1}

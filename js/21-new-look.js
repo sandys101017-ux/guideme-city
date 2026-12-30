@@ -18,7 +18,8 @@ function cityGallery(k){
     fetch(`${apiBase()}/api/wiki?title=${encodeURIComponent(c.name)}`).then(r=>r.ok?r.json():null).then(s=>{ const u = s && (s.hero || s.img); if (u){ CITY_PHOTO[c.name] = u; try { localStorage.setItem("guideme-cityphoto", JSON.stringify(CITY_PHOTO)); } catch(e){} if (state.screen==="city" && state.city===k) renderHero(); } }).catch(()=>{});
   }
   const main = photoFor(k) || (pc && pc.hero) || (cs && (cs.hero || (cs.img && bigWiki(cs.img, 1280)))) || CITY_PHOTO[c.name] || "";
-  if (main) out.push({src:main, alt:c.name});
+  const backup = (cs && cs.img) || "";
+  if (main) out.push({src:main, alt:c.name, alt2:backup && backup!==main ? backup : ""});
   for (const p of c.places){ const u = photoOf(p, 800); if (u && !out.some(x=>x.src===u)) out.push({src:u, alt:p.name, id:p.id}); if (out.length>=5) break; }
   if (!out.length && pack && (pack.hero || (pack.country && pack.country.img))) out.push({src:pack.hero || bigWiki(pack.country.img, 1280), alt:co.name});
   return out;
@@ -45,7 +46,7 @@ renderHero = function(){
     const facts = Object.entries(c.facts||{}).filter(([a,v])=>v && v!=="—" && String(v).length<40).slice(0,4);
     const sub = [esc(c.blurb), `${PHASE[ph].icon} <span class="lclock">${tm.txt}</span> local time`, w ? `${w.icon} ${w.live?`${w.t}°C now`:`about ${w.t}°C this month`}` : ""].filter(Boolean).join(" · ");
     const gal = g.length
-      ? `<div class="gal n${Math.min(g.length,5)}">${g.slice(0,5).map((x,i)=>`<figure class="gi gi${i}">${x.id?`<button class="giBtn" data-detail="${x.id}" aria-label="${esc(x.alt)}">`:""}<img src="${esc(x.src)}" alt="${esc(x.alt)}" ${i?'loading="lazy"':""} onerror="this.closest('figure').classList.add('noimg')">${i?`<figcaption>${esc(x.alt)}</figcaption>`:""}${x.id?"</button>":""}</figure>`).join("")}</div>`
+      ? `<div class="gal n${Math.min(g.length,5)}">${g.slice(0,5).map((x,i)=>`<figure class="gi gi${i}">${i===0?`<div class="giart" aria-hidden="true">${sceneCached({k, ph, iso:co.iso, land:"", uid:"g"+k+ph})}</div>`:""}${x.id?`<button class="giBtn" data-detail="${x.id}" aria-label="${esc(x.alt)}">`:""}<img src="${esc(x.src)}" ${x.alt2?`data-alt="${esc(x.alt2)}"`:""} alt="${esc(x.alt)}" ${i?'loading="lazy"':""} onerror="const b=this.dataset.alt;if(b){this.removeAttribute('data-alt');this.src=b}else{this.onerror=null;this.closest('figure').classList.add('noimg')}">${i?`<figcaption>${esc(x.alt)}</figcaption>`:""}${x.id?"</button>":""}</figure>`).join("")}</div>`
       : `<div class="gal n1"><figure class="gi gi0 art">${sceneCached({k, ph, iso:co.iso, land:"", uid:"g"+k+ph})}</figure></div>`;
     h.className = "hero lhero";
     h.innerHTML = `<div class="lhead">${crumb}<h1>${esc(c.name)}</h1><p class="lsub">${sub}</p>
@@ -81,25 +82,24 @@ function pageBg(){
   let src = "";
   if (state.screen === "city" && state.city){
     const g = cityGallery(state.city); src = g.length ? g[0].src : "";
-    src = src.replace(/\/\d+px-([^/]+)$/, "/640px-$1");   // a small copy is enough once blurred
+    src = src.replace(/\/((?:lossy-)?page\d+-)?\d+px-([^/]+)$/, (m, a, f) => `/${a||""}640px-${f}`);   // a small copy is enough once blurred
   } else {
     const on = document.querySelector(".hbg .scene.on img"); src = on ? on.getAttribute("src") : "assets/img/city-dubai.jpg";
   }
   const img = bg.querySelector("img");
   const art = bg.querySelector(".bgart") || bg.appendChild(Object.assign(document.createElement("div"), {className:"bgart"}));
-  if (!src){
-    // no photo yet: paint the city's illustrated scene (sky, skyline, landmarks) for the time of day there
-    // no photo yet: a real satellite view of Earth, centred on this city's region
+  {
+    // the fallback behind every page: a real satellite view of Earth, centred on this city's region
     const k = state.city, ll = (k && CENTRE[k]) || [20, 0], uid = "earth"+ll.join(",");
     if (art.dataset.uid !== uid){
       const fx = (+ll[1]+180)/360, fy = (90-(+ll[0]))/180;
       art.innerHTML = `<div class="bgearth" style="position:absolute;inset:0;background:#0b2340 url(assets/img/earth-map.jpg) no-repeat;background-size:400vmax 200vmax;background-position:calc(50vw - ${(fx*400).toFixed(2)}vmax) calc(50vh - ${(fy*200).toFixed(2)}vmax);filter:saturate(1.15)"></div>`;
       art.dataset.uid = uid;
     }
-    bg.classList.add("art"); bg.classList.remove("on"); img.removeAttribute("src"); return;
   }
+  if (!src){ bg.classList.add("art"); bg.classList.remove("on"); img.removeAttribute("src"); return; }
   bg.classList.remove("art");
-  if (img.getAttribute("src") !== src){ bg.classList.remove("on"); img.onload = () => bg.classList.add("on"); img.src = src; }
+  if (img.getAttribute("src") !== src){ bg.classList.remove("on"); img.onload = () => bg.classList.add("on"); img.onerror = () => { img.onerror = null; img.removeAttribute("src"); bg.classList.add("art"); }; img.src = src; }
   else bg.classList.add("on");
 }
 const renderLook = render;
