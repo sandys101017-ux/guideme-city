@@ -2,3 +2,5 @@
 node_modules/
 .netlify/
 .env
+# made on Netlify at each deploy by scripts/fetch-wikipedia.mjs
+data/wiki/

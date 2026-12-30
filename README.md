@@ -1,130 +1,130 @@
 # GuideMe City
 
-A phone-first travel app for city trips. It covers places, tickets, tour guides and restaurants, plus a trip planner, maps, a 3D globe, AI city guides and chat, and shared trips with friends.
+A phone-first travel guide for every country and city: places with photos, tickets, tour guides, food, a trip planner, maps, a 3D globe, games and rewards, and an AI travel assistant.
 
-This is the clean rebuild. It has the same features as before, split into organised files with its own live data server built in.
+- **Live site:** https://guidemecity.netlify.app
+- **Code:** this repository. Netlify publishes every push to `main` on its own.
 
----
+## Contents
 
-## Every country, instantly
+1. [How it fits together](#how-it-fits-together)
+2. [Folder map](#folder-map)
+3. [Settings and keys](#settings-and-keys)
+4. [Google Sheet of log-ins](#google-sheet-of-log-ins)
+5. [Real accounts (Supabase)](#real-accounts-supabase)
+6. [Making changes](#making-changes)
+7. [Features](#features)
+8. [Data and credits](#data-and-credits)
+9. [Not connected yet](#not-connected-yet)
 
-Search any of the 250 countries and territories, or one of their main cities (for example "Mumbai" or "Nairobi, Kenya"). A guide opens straight away. It has:
-
-- **Every city and town with 1,000+ people (about 112,000)**, stored on your site per country (`data/cities/`) with a quick search index (`data/cityidx/`). Type any town on the home page, or open **All cities and towns** on a country's page. Each city you open is added to that country's guide.
-- **Facts built into your site** (`data/countries.json`): capital, population, area, languages, currency, calling code, the side of the road people drive on, time zones, government, independence year, national dish, emergency numbers, neighbouring countries, and up to 5 main cities with map positions.
-- **A description, photos and top sights from Wikipedia.** These are saved onto your site at every deploy (`data/wiki/`, made by `scripts/fetch-wikipedia.mjs`). Cities not covered there are fetched through your own server (`/api/wiki`) and kept on Netlify's CDN for 30 days.
-- **AI extras, if you add `ANTHROPIC_API_KEY`:** ticket prices, restaurants, phrases, tipping, events and tips are added in the background.
-
-Without the AI, sights show **"Check price"** instead of a made-up price, and the food tab stays empty for those cities. Wikipedia text is credited and linked wherever it appears.
-
-## What's in the project
+## How it fits together
 
 ```
-index.html              the page shell (small; loads everything below)
-css/app.css             all the styles
-js/config.js            ⚙️ YOUR SETTINGS: Supabase keys go here
-js/01-data.js … 20-*.js the app, one file per area (names say what's inside)
-data/countries.json     facts for every country (see data/SOURCES.md)
-scripts/                runs on Netlify at deploy: saves Wikipedia data for every country
-js/vendor/              three.js (3D globe) and QR code library, kept locally
-assets/img/             city photos, globe textures, background
-icons/, manifest.webmanifest, sw.js   install to home screen and offline use
-netlify/functions/      live data server: places, photos, weather, rates, Wikipedia, hotels, health
-netlify/edge-functions/ AI (Claude) for city guides, chat, plans, photo translator
-supabase/schema.sql     database setup for real accounts
-netlify.toml            Netlify settings
-.env.example            list of the secret keys Netlify needs (values go in Netlify, not here)
+Visitor's browser ── index.html + css/ + js/ + data/   (plain files, no build step)
+        │
+        └── /api/...  → Netlify Functions in netlify/   (keeps every secret key on the server)
+                ├── Google Places   ratings, photos, opening hours
+                ├── Claude API      AI guides, chat, plans, photo translator
+                ├── Wikipedia       descriptions, photos, top sights
+                ├── Open-Meteo      weather          (free, no key)
+                ├── Frankfurter     exchange rates   (free, no key)
+                ├── YouTube         travel videos
+                └── Google Sheet    sign-ups, log-ins and log-outs
 ```
 
-The JS files load in number order. When you edit, keep them in that order.
+At each deploy, Netlify also runs `scripts/fetch-wikipedia.mjs`. It saves Wikipedia text and photos for every country onto the site, and stops after 2½ minutes so a deploy can never hang.
 
----
+## Folder map
 
-## Step 1: Upload to GitHub
+| Path | What's in it |
+|---|---|
+| `index.html` | The page shell. It loads the files below in order. |
+| `css/app.css` | Base styles. |
+| `css/theme.css` | The photo-first look (white, coral accent, galleries, background). It wins over `app.css`. |
+| `js/config.js` | ⚙️ **Your settings** (Supabase, optional keys). The only file you normally edit. |
+| `js/01-data.js` … `js/19-events-start.js` | The core app, one file per area. Each file's first line says what it does. |
+| `js/20-world-guides.js` | Every country and city: instant guides, the About card, all cities and towns, city search. |
+| `js/21-new-look.js` | City photo gallery header, filters button, page background. |
+| `js/22-alive.js` | Play & earn, daily world quiz, Did you know, videos and 360°, motion, log-out logging, `#partners`. |
+| `js/vendor/` | three.js (3D globe) and the QR code library. |
+| `assets/img/` | Built-in city photos, globe textures. |
+| `icons/`, `manifest.webmanifest`, `sw.js` | Install to home screen and offline use. |
+| `data/countries.json` | Facts for all 250 countries and territories. |
+| `data/cities/<ISO>.json` | Every city and town with 1,000+ people, one file per country (about 112,000). |
+| `data/cityidx/<xx>.json` | City search index, by the first two letters. |
+| `data/SOURCES.md` | Where the data comes from, with licences. |
+| `netlify/functions/` | The server: `health`, `fx`, `weather`, `place`, `photo`, `wiki`, `videos`, `hotels`, `signin`. |
+| `netlify/edge-functions/ai.js` | The AI endpoint. It streams, so long answers don't time out. |
+| `netlify/lib/` | Code shared by the functions (security checks, Wikipedia). |
+| `scripts/fetch-wikipedia.mjs` | Runs on Netlify at each deploy (see above). |
+| `scripts/data/` | Rebuilds the country and city data: `npm install`, then `npm run build`. Only needed to refresh the data. |
+| `google-sheet/Code.gs` | The Apps Script that writes log-ins into your Google Sheet. |
+| `supabase/schema.sql` | Database setup for real accounts. |
+| `netlify.toml` | Netlify settings: build step, functions, cache headers. |
+| `.env.example` | The names of the keys Netlify needs. The values go in Netlify, never in this repo. |
 
-1. Go to https://github.com/new and create a repository called `guideme-city`. Leave "Add a README" unticked.
-2. Click **uploading an existing file**.
-3. Unzip the download and drag in **everything inside the `guideme-city` folder**, including all the folders. `index.html` must sit at the top level of the repo.
-   - GitHub's web upload doesn't take hidden files. If `.gitignore` and `.env.example` don't go up, that's fine because the site doesn't need them.
-4. Click **Commit changes**.
+## Settings and keys
 
-## Step 2: Publish on Netlify
+Secret keys go in **Netlify → guidemecity → Site configuration → Environment variables**, then **Deploys → Trigger deploy**. Every key is optional: without it, that feature just stays off.
 
-1. Go to https://app.netlify.com, choose **Add new site → Import an existing project → GitHub**, then pick `guideme-city`.
-2. Leave the build settings as they are. `netlify.toml` sets them. The build step only downloads Wikipedia data, takes about 1–2 minutes, and never stops a deploy.
-3. Click **Deploy**. The site works straight away. Weather and live exchange rates work without any keys.
-
-Every commit you make on GitHub is published automatically after that.
-
-## Step 3: Switch on Google places and AI (optional)
-
-In Netlify open **Site configuration → Environment variables → Add a variable** and add:
-
-| Name | What it switches on | Where to get it |
+| Variable | Switches on | Where to get it |
 |---|---|---|
-| `GOOGLE_PLACES_KEY` | Real Google ratings, photos and opening hours | Google Cloud Console → enable **Places API (New)** → Credentials → API key |
-| `ANTHROPIC_API_KEY` | AI city guides, trip chat, plans, photo translator | https://console.anthropic.com → API keys |
-| `YOUTUBE_API_KEY` | Travel videos that play inside the app (otherwise a "Watch on YouTube" link) | Google Cloud Console → enable **YouTube Data API v3** → API key |
+| `ANTHROPIC_API_KEY` | AI city guides, trip chat, plans, photo translator | console.anthropic.com → API keys |
+| `GOOGLE_PLACES_KEY` | Real Google ratings, photos, opening hours | Google Cloud → enable **Places API (New)** → API key |
+| `YOUTUBE_API_KEY` | Videos that play inside the app | Google Cloud → enable **YouTube Data API v3** → API key |
+| `SHEET_HOOK_URL`, `SHEET_KEY` | Log-ins in your Google Sheet | See the next section |
+| `AI_MODEL`, `AI_MODEL_QUICK` | Different Claude models | Optional |
+| `ALLOWED_ORIGINS` | Other web addresses allowed to use your server | Optional, comma separated |
+| `WIKI_BUILD_SECONDS` | Time limit for the Wikipedia step at deploy (default 150) | Optional |
 
-Optional: put a Google **Maps Embed API** key in `mapsEmbedKey` in `js/config.js` to show 360° street views inside the app. Without it, they open in Google Maps. Restrict that key to your website.
+These settings are public, so they go in `js/config.js`: `supabaseUrl`, `supabaseAnonKey` and `mapsEmbedKey` (a Google Maps Embed key, restricted to your site, for in-app 360° views).
 
-Then go to **Deploys → Trigger deploy**. Open the app's ⚙️ settings and look for **Live data server**. It should show "Connected · Google Places on · AI on".
+To check what's switched on, open https://guidemecity.netlify.app/api/health.
 
-To keep costs in check, set a monthly spend limit in the Anthropic console and a quota on the Places API in Google Cloud. The server only answers requests coming from your own website.
+To keep costs in check, set a monthly limit in the Anthropic console and quotas in Google Cloud. The server only answers requests from your own site.
 
-## Step 4: Real accounts on every device (optional)
+## Google Sheet of log-ins
 
-1. Create a free project at https://supabase.com.
-2. Open **SQL Editor → New query**, paste everything from `supabase/schema.sql`, and click **Run**.
-3. Under **Authentication → URL Configuration**, set **Site URL** to your Netlify address (for example `https://guideme-city.netlify.app`).
-4. Under **Project Settings → API**, copy the **Project URL** and the **anon public** key into `js/config.js`:
-   ```js
-   supabaseUrl: "https://xxxx.supabase.co",
-   supabaseAnonKey: "eyJ...",
-   ```
-5. Commit. Sign-ups now create real accounts, and trips sync across devices. Friends groups, votes, leaderboard and Travel twin also start working for everyone.
+Every sign-up, log-in and log-out is added as a row to **GuideMe City Log-ins** in your Google Drive. The columns are: time (Dubai), event, name, email, sign-in method, home city, device, country, city and page. Passwords are never sent. To set it up once:
 
-The anon key is designed to be public. **Never** put the `service_role` key in any file.
+1. Open the sheet and go to **Extensions → Apps Script**. Replace everything there with `google-sheet/Code.gs`, change `CHANGE-ME-to-a-long-random-word` to your own long random word, and click **Save**.
+2. Click **Deploy → New deployment**, use the ⚙️ to pick **Web app**, set **Execute as: Me** and **Who has access: Anyone**, and click **Deploy**. Allow access when Google asks, and copy the **Web app URL**.
+3. In Netlify, add `SHEET_HOOK_URL` (that URL) and `SHEET_KEY` (your word), then trigger a deploy.
+4. Log in on the site. A row appears within seconds.
 
----
+If you change the script later, use **Deploy → Manage deployments → ✏️ → Version: New version**, so the web address stays the same.
 
-## Log-ins in a Google Sheet
+## Real accounts (Supabase)
 
-Every sign-up, log-in and log-out is added as a row to the Google Sheet **GuideMe City Log-ins** in your Drive. Each row has the time (Dubai time), what happened, name, email, sign-in method, home city, device, and the visitor's country and city. Passwords are never sent. To switch it on (about 5 minutes, once):
+Without Supabase, accounts are saved on each device. To use real accounts that work across devices:
 
-1. Open the sheet, then go to **Extensions → Apps Script**.
-2. Delete what's there, paste everything from `google-sheet/Code.gs`, and change `CHANGE-ME-to-a-long-random-word` to your own long random word. Click **Save**.
-3. Click **Deploy → New deployment**, click the ⚙️ next to "Select type", and choose **Web app**. Set **Execute as: Me** and **Who has access: Anyone**, then click **Deploy**. Allow access when Google asks, and copy the **Web app URL**.
-4. In Netlify open **Site configuration → Environment variables** and add:
-   - `SHEET_HOOK_URL` = the Web app URL
-   - `SHEET_KEY` = the same random word you put in the script
-5. Go to **Deploys → Trigger deploy**. Then log in on your site, and a new row appears in the sheet within a few seconds.
+1. Create a project at supabase.com. In **SQL Editor**, run all of `supabase/schema.sql`.
+2. Under **Authentication → URL Configuration**, set the Site URL to your Netlify address.
+3. Under **Project Settings → API**, copy the Project URL and the **anon public** key into `js/config.js`. Never use the `service_role` key.
 
-The sheet's address and key stay on Netlify, so nobody can see them in your site's code. If you edit the script later, use **Deploy → Manage deployments → ✏️ → Version: New version** so the web address stays the same.
+## Making changes
 
-## Partners and admin page
+- **Through Claude:** ask in the chat. Changes are tested, then pushed here, and Netlify publishes them.
+- **On GitHub:** open a file, click ✏️, edit, then **Commit changes**. For bigger edits, press `.` on the repo page to open the web editor.
+- **Hold updates for approval:** turn on **Netlify → Deploys → Stop auto publishing**, then click **Publish deploy** when you're ready.
+- **Phones keep an offline copy.** After a big change, raise the number in `guideme-v9` in `sw.js` so everyone gets the new version.
+- **Partners and admin page:** add `#partners` to the site address while logged in.
 
-The footer no longer links to it. To open it, add `#partners` to your site address (for example `https://guideme-city.netlify.app/#partners`) while you're logged in.
+## Features
 
-## Editing on GitHub
+- **Every country and city:** search any of the 250 countries and territories, or any of about 112,000 cities and towns. A guide opens straight away, with facts, a Wikipedia description and photos, and top sights. Each city you open is added to its country's guide. **All cities and towns →** lists a whole country.
+- **City pages:** a photo gallery, local time and weather, places with filters, a day planner, map, food, tips, tour guides, tickets, a passport of stamps, and a travel kit.
+- **Play & earn:** day streak, points, stamps, daily missions, a **daily world quiz**, a city quiz and a rewards shop.
+- **Did you know?** facts with read-aloud, and a story for each sight.
+- **Watch & explore:** 360° street views and travel videos.
+- **Motion:** the city photo slowly zooms, cards glide in, the clock is live, and weather and aeroplanes drift in the background. All of it switches off when a device asks for reduced motion.
+- **AI assistant** (needs `ANTHROPIC_API_KEY`): adds prices, restaurants, phrases and tips to guides, plus a chat for trip planning.
 
-- **Small change:** open the file, click ✏️, edit, then **Commit changes**. It goes live in about a minute.
-- **Bigger change:** press `.` on the repo page to open the full editor in your browser.
-- **Find the right file:** every JS file starts with a one-line description. Search the repo (press `/` on GitHub) for a word you can see on screen.
-- **Phones keep a copy for offline use.** Pages refresh automatically. If someone still sees an old version after a big change, open `sw.js` and raise the number in `guideme-v8`.
+## Data and credits
 
-## What changed in the rebuild
-
-- The single 2.2 MB file is now organised files: styles, 19 app files, images and libraries. Each is small enough to edit on GitHub.
-- Photos and globe textures are real image files instead of embedded text, so the app loads faster and phones can cache them.
-- The live data server is built in as Netlify Functions, so there's no separate server to run.
-- The AI runs on a Netlify Edge Function, so long answers such as full city guides don't time out.
-- Fixed: Google places and live weather only appeared after you typed a server address in settings. They now work as soon as the keys are added.
-- Supabase database setup is included (`supabase/schema.sql`) with security rules.
-- Install to home screen and offline mode now refresh files in the background.
+Country facts and cities come from open datasets (GeoNames, mledoze/countries, samayo/country-json and others). Descriptions, photos and sights come from Wikipedia (CC BY-SA 4.0), which the app credits and links wherever it shows them. See `data/SOURCES.md`.
 
 ## Not connected yet
 
-- **Live hotel prices for Price watch** need a hotel partner account (Booking.com Affiliate, Expedia Rapid or Amadeus). Until then, Price watch opens Booking.com sorted by price. The place to plug a partner in is `netlify/functions/hotels.mjs`.
-- **Ticket checkout is a demo.** No payment is taken.
-- **Sign-in records in a Google Sheet:** add a Google Apps Script web app URL as `sheetHookUrl` in `js/config.js` if you want them.
+- **Live hotel prices for Price watch** need a hotel partner account. Connect one in `netlify/functions/hotels.mjs`.
+- **Ticket checkout** is a demo. It takes no payment.

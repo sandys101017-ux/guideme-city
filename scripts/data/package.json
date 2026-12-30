@@ -1,0 +1,16 @@
+{
+  "name": "guideme-city-data",
+  "private": true,
+  "description": "Rebuilds data/countries.json, data/cities and data/cityidx from open datasets. Only needed if you want to refresh that data; the website itself has no dependencies.",
+  "type": "module",
+  "scripts": {
+    "build": "node build-countries.mjs && node build-cities.mjs"
+  },
+  "dependencies": {
+    "all-the-cities": "3.1.0",
+    "countries-and-timezones": "3.13.0",
+    "country-json": "2.3.0",
+    "emergency-numbers": "1.0.2",
+    "world-countries": "5.1.0"
+  }
+}

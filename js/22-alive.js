@@ -159,10 +159,10 @@ detailDialog = function(p, ...rest){
   const r = detailAlive(p, ...rest);
   try {
     const box = document.getElementById("dlg"); if (!p || !box || box.querySelector(".pextra")) return r;
-    const story = [p.about || p.extract || "", p.tip ? "Tip: " + p.tip : ""].filter(Boolean).join(" ");
+    const about = p.about || p.extract || "", story = [about, p.tip && !about.includes(p.tip.replace(/…$/,"")) ? "Tip: " + p.tip : ""].filter(Boolean).join(" ");
     const el = document.createElement("section"); el.className = "dsec pextra";
     el.innerHTML = `<div class="pxbtns">
-      ${story ? `<button class="btn alt" data-say="${esc(story)}">🔊 Listen to the story</button>` : ""}
+      ${story ? `<button class="btn alt" data-gmsay="${esc(story)}">🔊 Listen to the story</button>` : ""}
       ${p.lat!=null ? `<a class="btn alt" href="${panoLink(p.lat,p.lng)}" target="_blank" rel="noopener">🌐 360° view</a>` : ""}
       <a class="btn alt" href="${ytSearch(p.name+" "+city().name)}" target="_blank" rel="noopener">▶️ Videos</a></div>`;
     const first = box.querySelector(".dsec"); if (first) first.before(el); else (box.querySelector(".row")||box.lastElementChild).before(el);
@@ -255,12 +255,12 @@ render = function(){
 };
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-worldquiz],[data-rewards],[data-factnext],[data-factsay],[data-say],[data-yt],[data-wfnext]"); if (!t) return;
+  const t = e.target.closest("[data-worldquiz],[data-rewards],[data-factnext],[data-factsay],[data-gmsay],[data-yt],[data-wfnext]"); if (!t) return;
   if (t.dataset.worldquiz !== undefined){ worldQuiz(); return; }
   if (t.dataset.rewards !== undefined){ if (!state.city) state.city = Object.keys(DATA)[0]; state.screen = "city"; state.tab = "passport"; render(); setTimeout(()=>{ const r = [...document.querySelectorAll("#view h2")].find(h=>/Rewards/.test(h.textContent)); r && r.scrollIntoView({behavior:reduceMo()?"auto":"smooth"}); }, 60); return; }
   if (t.dataset.factnext !== undefined){ const k = state.city, F = factsFor(k), cur = ((state.factI||{})[k] || daySeed()) % F.length; state.factI = {...(state.factI||{}), [k]: cur+1}; const card = t.closest(".factcard"); const h = factCard(k); if (card && h){ card.outerHTML = h; } return; }
   if (t.dataset.factsay !== undefined){ const p = t.closest(".factcard").querySelector(".ftxt"); gmSpeak(p.textContent); return; }
-  if (t.dataset.say !== undefined){ gmSpeak(t.dataset.say); return; }
+  if (t.dataset.gmsay !== undefined){ gmSpeak(t.dataset.gmsay); return; }
   if (t.dataset.yt){ playVideo(t.dataset.yt); return; }
   if (t.dataset.wfnext !== undefined){ state.wfI = (state.wfI||0) + 1; const card = t.closest(".factcard"); card.outerHTML = worldFactCard(); return; }
 });

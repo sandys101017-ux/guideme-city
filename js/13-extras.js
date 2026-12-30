@@ -215,9 +215,9 @@ function drawPostcard(){
     x.font = "600 46px Caveat, cursive"; x.fillText(($("#pcMsg")||{}).value || "", 72, 740);
     const from = ($("#pcFrom")||{}).value; if (from){ x.textAlign = "right"; x.fillText("— " + from, 1130, 740); x.textAlign = "left"; }
     x.fillStyle = "#fff"; x.fillRect(990,50,150,180); x.strokeStyle = "#C2410C"; x.lineWidth = 4; x.setLineDash([8,6]); x.strokeRect(1000,60,130,160); x.setLineDash([]);
-    x.font = "72px 'Noto Color Emoji', sans-serif"; x.textAlign = "center"; x.fillText(co.flag || "🧭", 1065, 160); x.fillStyle = "#C2410C"; x.font = "700 20px 'Figtree', sans-serif"; x.fillText("GUIDEME", 1065, 200); x.textAlign = "left";
+    x.font = "72px 'Noto Color Emoji', sans-serif"; x.textAlign = "center"; x.fillText(co.flag || "🧭", 1065, 160); x.fillStyle = "#C2410C"; x.font = "700 20px 'Plus Jakarta Sans', sans-serif"; x.fillText("GUIDEME", 1065, 200); x.textAlign = "left";
     x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 4; x.beginPath(); x.arc(930,140,70,0,Math.PI*2); x.stroke();
-    x.fillStyle = "rgba(255,255,255,.85)"; x.font = "700 18px 'Figtree', sans-serif"; x.textAlign = "center"; x.fillText(c.name.toUpperCase().slice(0,12), 930, 130); x.fillText(new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}).toUpperCase(), 930, 158); x.textAlign = "left";
+    x.fillStyle = "rgba(255,255,255,.85)"; x.font = "700 18px 'Plus Jakarta Sans', sans-serif"; x.textAlign = "center"; x.fillText(c.name.toUpperCase().slice(0,12), 930, 130); x.fillText(new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}).toUpperCase(), 930, 158); x.textAlign = "left";
   };
   if (/^https?:/.test(photoFor(k))) img.crossOrigin = "anonymous"; img.src = photoFor(k) || ("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
 }

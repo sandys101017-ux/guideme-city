@@ -100,7 +100,7 @@ function drawPoster(){
     if (img){ const iw = img.naturalWidth, ih = img.naturalHeight, r = Math.max(W/iw, H*0.62/ih); x.drawImage(img, (W-iw*r)/2, 0, iw*r, ih*r); }
     const g = x.createLinearGradient(0,H*0.15,0,H*0.62); g.addColorStop(0,"rgba(6,13,26,.1)"); g.addColorStop(1,"rgba(6,13,26,1)"); x.fillStyle = g; x.fillRect(0,0,W,H);
     x.fillStyle = gold; x.font = "700 30px Manrope, Arial, sans-serif"; x.fillText(mode==="passport" ? "MY TRAVEL PASSPORT" : mode==="trip" ? "MY TRIP TO" : "MY DAY IN", 72, H*0.34);
-    x.fillStyle = "#f5f1ea"; x.font = "600 120px Fraunces, Georgia, serif"; x.fillText(mode==="passport" ? ((state.profile&&state.profile.name)||"Traveller").slice(0,12) : c.name.slice(0,12), 66, H*0.34+120);
+    x.fillStyle = "#f5f1ea"; x.font = "600 120px 'Plus Jakarta Sans', Arial, sans-serif"; x.fillText(mode==="passport" ? ((state.profile&&state.profile.name)||"Traveller").slice(0,12) : c.name.slice(0,12), 66, H*0.34+120);
     x.font = "500 34px Manrope, Arial, sans-serif"; x.fillStyle = "rgba(245,241,234,.75)"; x.fillText(mode==="passport" ? `${visitedIsos().size} countries · ${Object.keys(state.stamps).length} places · ${state.points.toLocaleString("en")} points` : `${co.flag||""} ${co.name||""} · ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}`, 72, H*0.34+180);
     let y = H*0.34+270;
     if (mode==="passport"){
@@ -117,12 +117,12 @@ function drawPoster(){
         if (s.hdr){ x.fillStyle = gold; x.font = "700 30px Manrope, Arial, sans-serif"; x.fillText(s.hdr.toUpperCase(), 72, y); y += 52; return; }
         x.fillStyle = gold; x.font = "700 34px Manrope, Arial, sans-serif"; x.fillText(clock(9+s.start), 72, y);
         x.font = "40px 'Noto Color Emoji', sans-serif"; x.fillText(s.item.icon, 210, y+2);
-        x.fillStyle = "#f5f1ea"; x.font = "600 40px Fraunces, Georgia, serif"; x.fillText(shortName(s.item.name).slice(0,26), 270, y);
+        x.fillStyle = "#f5f1ea"; x.font = "600 40px 'Plus Jakarta Sans', Arial, sans-serif"; x.fillText(shortName(s.item.name).slice(0,26), 270, y);
         x.strokeStyle = "rgba(245,241,234,.15)"; x.lineWidth = 2; x.beginPath(); x.moveTo(72, y+28); x.lineTo(W-72, y+28); x.stroke(); y += 84; });
     }
     x.fillStyle = gold; x.fillRect(72, H-130, 90, 6);
-    x.fillStyle = "#f5f1ea"; x.font = "600 44px Fraunces, Georgia, serif"; x.fillText("GuideMe.City", 72, H-70);
-    x.fillStyle = "rgba(245,241,234,.7)"; x.font = "500 26px Manrope, Arial, sans-serif"; x.textAlign = "right"; x.fillText("Plan yours free ✈️", W-72, H-72); x.textAlign = "left";
+    x.fillStyle = "#f5f1ea"; x.font = "600 44px 'Plus Jakarta Sans', Arial, sans-serif"; x.fillText("GuideMe.City", 72, H-70);
+    x.fillStyle = "rgba(245,241,234,.7)"; x.font = "500 26px 'Plus Jakarta Sans', Arial, sans-serif"; x.textAlign = "right"; x.fillText("Plan yours free ✈️", W-72, H-72); x.textAlign = "left";
   };
   const src = photoFor(k);
   if (!src || mode==="passport" && !src){ finish(null); return; }
@@ -345,8 +345,8 @@ async function tmSnap(){
   try { x.filter = filt; const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight, r = Math.max(1200/sw, 900/sh); x.drawImage(src, (1200-sw*r)/2, (900-sh*r)/2, sw*r, sh*r); x.filter = "none"; } catch(e){}
   const vg = x.createRadialGradient(600,450,250,600,450,720); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(20,10,0,.65)"); x.fillStyle = vg; x.fillRect(0,0,1200,900);
   x.strokeStyle = "#f5ecd7"; x.lineWidth = 28; x.strokeRect(14,14,1172,872);
-  if (E){ x.fillStyle = "rgba(20,12,4,.65)"; x.fillRect(40,720,1120,140); x.fillStyle = "#f6d480"; x.font = "600 64px Fraunces, Georgia, serif"; x.fillText(E[ei][0], 70, 800); x.fillStyle = "#f5ecd7"; x.font = "500 28px Manrope, Arial, sans-serif"; x.fillText(E[ei][1].slice(0,70), 70, 842); }
-  x.fillStyle = "rgba(245,236,215,.85)"; x.font = "600 24px Fraunces, Georgia, serif"; x.textAlign = "right"; x.fillText("GuideMe.City · time machine", 1160, 60); x.textAlign = "left";
+  if (E){ x.fillStyle = "rgba(20,12,4,.65)"; x.fillRect(40,720,1120,140); x.fillStyle = "#f6d480"; x.font = "800 60px 'Plus Jakarta Sans', Arial, sans-serif"; x.fillText(E[ei][0], 70, 800); x.fillStyle = "#f5ecd7"; x.font = "500 28px Manrope, Arial, sans-serif"; x.fillText(E[ei][1].slice(0,70), 70, 842); }
+  x.fillStyle = "rgba(245,236,215,.85)"; x.font = "600 24px 'Plus Jakarta Sans', Arial, sans-serif"; x.textAlign = "right"; x.fillText("GuideMe.City · time machine", 1160, 60); x.textAlign = "left";
   try { cv.toBlob(async b => { if (!b || !DL){ toast(DL ? "The photo couldn’t be saved." : "Saving files needs Claude or your own website."); return; } try { await DL.save({filename:`time-machine-${c.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")}.png`, data:b}); toast("Time-travel photo saved ⏳"); } catch(e){} }, "image/png"); }
   catch(e){ toast("This photo can’t be saved — try your own photo instead."); }
 }
