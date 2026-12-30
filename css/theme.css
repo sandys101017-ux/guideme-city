@@ -388,3 +388,6 @@ html body h1,html body h2,html body h3,html body .sec,html body .sec2{text-shado
 .aclist button{all:unset;cursor:pointer;display:flex;flex-direction:column;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff}
 .aclist button:hover,.aclist button:focus-visible{border-color:var(--ink);box-shadow:var(--shadow)}
 .aclist b{font-size:.95rem}
+.dym{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dym .toggle{display:inline-flex;align-items:center;gap:4px}
+.gencard.err{border-color:var(--accent)}

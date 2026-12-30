@@ -93,7 +93,7 @@ async function findWorldDeep(q){
   if (!c){ for (const x of WORLD){ const cn = foldIdx(x.n); if (w.endsWith(" "+cn) && w.length>cn.length+1){ c = x; name = w.slice(0, -cn.length).trim(); break; } } }
   if (c){
     const cc = await countryCities(c.iso), row = cc.cities.find(r=>foldIdx(r[0])===name) || cc.cities.find(r=>foldIdx(r[0]).startsWith(name+" "));
-    return row ? {c, city:row[0], row:rowToCity(row, cc.tz)} : {c, city:null};
+    return row ? {c, city:row[0], row:rowToCity(row, cc.tz)} : {c, city:null, missed:name};   // country known, town not found
   }
   const quick = findWorld(raw); if (quick) return quick;
   const r = (await cityIndex(w)).find(x=>foldIdx(x[0])===w);
@@ -171,11 +171,16 @@ generate = async function(q){
   q = String(q||"").trim(); if (!q) return;
   await loadWorld();
   const hit = await findWorldDeep(q);
-  if (!hit){   // not in the world list: the AI can still try (e.g. a small town)
+  if (!hit){
+    // a likely typo: offer the closest countries and towns before anything else
+    const sugs = await didYouMean(q);
+    if (sugs.length){ state.genStatus = {q, status:"error", msg:`We couldn’t find “${q}”. Did you mean one of these?`, sugs}; renderHome(); return; }
+    // not in the world list at all: the AI can still try (e.g. a tiny village)
     if (await getSample()) return generateWithAI(q);
     state.genStatus = {q, status:"error", msg:`We couldn’t find “${q}”. Try a country name, or a big city such as Mumbai, Lyon or Nairobi.`}; renderHome(); return;
   }
   const c = hit.c;
+  if (hit.missed){ const sugs = (await didYouMean(hit.missed, c.iso)); if (sugs.length){ state.genStatus = {q, status:"error", msg:`We couldn’t find “${q}”. Did you mean one of these?`, sugs}; renderHome(); return; } }
   if (!hit.row && hit.city){ const top = c.cities.find(x=>x.n===hit.city); if (top) hit.row = top; }
   // A city that already has its own built-in guide (Dubai, Paris…) opens that guide
   if (hit.city){ const bi = Object.keys(DATA).find(k=>!DATA[k].gen && fold(DATA[k].name)===fold(hit.city) && (countryOf(k)||{}).iso===c.iso); if (bi){ openCity(bi); return; } }
@@ -303,3 +308,36 @@ document.addEventListener("input", e => {
     box.hidden = false;
   }, 140);
 });
+
+
+/* ---------- "Did you mean…?" for typos ---------- */
+// letters added, missing, changed or swapped ("Indai" → "India" is one swap)
+function editDist(a, b){
+  if (Math.abs(a.length-b.length) > 3) return 9;
+  const D = Array.from({length:a.length+1}, (_,i)=>[i, ...Array(b.length).fill(0)]); for (let j=0; j<=b.length; j++) D[0][j] = j;
+  for (let i=1; i<=a.length; i++) for (let j=1; j<=b.length; j++){
+    D[i][j] = Math.min(D[i-1][j]+1, D[i][j-1]+1, D[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if (i>1 && j>1 && a[i-1]===b[j-2] && a[i-2]===b[j-1]) D[i][j] = Math.min(D[i][j], D[i-2][j-2]+1);
+  }
+  return D[a.length][b.length];
+}
+async function didYouMean(q, onlyIso){
+  await loadWorld(); const w = foldIdx(String(q).split(",")[0]); if (w.length < 3) return [];
+  const lim = w.length <= 4 ? 1 : 2, out = [];
+  if (!onlyIso) WORLD.forEach(c=>{ const d = Math.min(...[c.n, ...(c.alt||[])].map(n=>editDist(w, foldIdx(n)))); if (d <= lim) out.push({label:c.n, sub:"Country", v:c.n, f:flagOf(c.iso), d, pop:c.pop||0}); });
+  // towns: look in the index for the same first letter pair, and the pair with the 2nd letter swapped out
+  const pools = new Set([w.slice(0,2), w[0]+w[2], w[1]+w[0]]);
+  for (const k of pools){ (await cityIndex(k)).forEach(r=>{ if (onlyIso && r[1]!==onlyIso) return; const d = editDist(w, foldIdx(r[0])); if (d <= lim){ const c = worldByIso(r[1]); if (c) out.push({label:r[0], sub:c.n, v:`${r[0]}, ${c.n}`, f:flagOf(r[1]), d, pop:r[2]}); } }); }
+  const seen = new Set();
+  // closest first; a country beats a town at the same distance, then bigger places first
+  return out.sort((a,b)=>(a.d-(a.sub==="Country"?0.5:0))-(b.d-(b.sub==="Country"?0.5:0)) || b.pop-a.pop).filter(x=>!seen.has(x.v) && seen.add(x.v)).slice(0, 6);
+}
+function showSuggestions(){
+  const st = state.genStatus, box = document.querySelector("#home .gencard.err");
+  if (!st || !st.sugs || !st.sugs.length || !box || box.querySelector(".dym")) return;
+  const d = document.createElement("div"); d.className = "dym";
+  d.innerHTML = st.sugs.map(x=>`<button class="toggle" data-dest="${esc(x.v)}">${x.f} ${esc(x.label)}<span class="small"> · ${esc(x.sub)}</span></button>`).join("");
+  (box.querySelector("div") || box).appendChild(d);
+}
+const renderHomeDym = renderHome;
+renderHome = function(){ const r = renderHomeDym.apply(this, arguments); try { showSuggestions(); } catch(e){} return r; };

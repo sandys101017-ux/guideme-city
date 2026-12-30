@@ -18,7 +18,7 @@ function allowed(req) {
 export default async (req) => {
   if (req.method !== "POST") return reply({ error: "POST only" }, 405);
   if (!allowed(req)) return reply({ error: "forbidden" }, 403);
-  const key = Netlify.env.get("ANTHROPIC_API_KEY");
+  const key = (Netlify.env.get("ANTHROPIC_API_KEY") || "").trim();
   if (!key) return reply({ error: "ai_off" }, 503);
 
   let body; try { body = await req.json(); } catch { return reply({ error: "bad json" }, 400); }

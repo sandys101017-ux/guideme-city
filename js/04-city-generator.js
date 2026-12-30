@@ -57,7 +57,7 @@ async function generate(q){
     toast(`Your guide to ${g.country} is ready`);
   } catch(e){
     if (e && e.code === "cancelled"){ state.genStatus = null; renderHome(); return; }
-    const msgs = {not_found:`We couldn’t find a destination called “${q}”. Check the spelling and try again.`, not_granted:"Allow GuideMe City to use Claude so it can build new guides.", rate_limited:"Too many guides built in a short time. Wait a minute, then try again.", truncated:"The guide was too long and got cut off. Try again, or search for a single city.", bad_json:"The guide came back in the wrong format. Try again."};
+    const msgs = {not_found:`We couldn’t find a destination called “${q}”. Check the spelling and try again.`, not_granted:"Allow GuideMe City to use Claude so it can build new guides.", rate_limited:"Too many guides built in a short time. Wait a minute, then try again.", truncated:"The guide was too long and got cut off. Try again, or search for a single city.", bad_json:"The guide came back in the wrong format. Try again.", ai_unavailable:`We couldn’t find “${q}” in our list of countries, cities and towns, and the AI that builds other guides isn’t available right now. Check the spelling, or try the country or a nearby bigger city.`, network:"You seem to be offline. Check your connection and try again."};
     state.genStatus = {q, status:"error", msg: msgs[e && e.code] || "Something went wrong while building the guide. Try again."}; renderHome();
   }
 }

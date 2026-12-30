@@ -84,12 +84,12 @@ function liveInfo(p){ const L = livePlace(p); if (!L) return "";
 async function blobToB64(b){ return new Promise((res,rej)=>{ const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]||""); fr.onerror = () => rej(fr.error); fr.readAsDataURL(b); }); }
 async function getSample(){
   if (window.claude && typeof window.claude.use === "function"){ try { const s = await window.claude.use("sample"); if (s) return s; } catch(e){} }
-  if (!apiBase() || LIVE.ok===false || (LIVE.health && LIVE.health.ai===false)) return null;
+  if (!apiBase() || LIVE.ok===false || LIVE.aiDown || (LIVE.health && LIVE.health.ai===false)) return null;
   return async (prompt, opts={}) => {
     const images = []; for (const b of (opts.images||[])) images.push({media_type:b.type||"image/jpeg", data:await blobToB64(b)});
     let r; try { r = await fetch(apiBase()+"/api/ai", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt, images, tier:opts.modelTier==="quick"?"quick":"default"}), signal:opts.signal}); }
     catch(e){ const x = new Error("network"); x.code = e && e.name==="AbortError" ? "cancelled" : "network"; throw x; }
-    if (!r.ok){ const x = new Error("ai_failed"); x.code = r.status===429 ? "rate_limited" : "server_error"; throw x; }
+    if (!r.ok){ const x = new Error("ai_failed"); x.code = r.status===429 ? "rate_limited" : "ai_unavailable"; if (r.status!==429) LIVE.aiDown = true; throw x; }   // stop asking a broken AI again during this visit
     const j = await r.json(); if (opts.onText){ try { opts.onText({text:j.text||""}); } catch(e){} }
     return {text:j.text||"", truncated:j.stop_reason==="max_tokens"};
   };
