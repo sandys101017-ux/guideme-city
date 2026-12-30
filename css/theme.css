@@ -391,3 +391,24 @@ html body h1,html body h2,html body h3,html body .sec,html body .sec2{text-shado
 .dym{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .dym .toggle{display:inline-flex;align-items:center;gap:4px}
 .gencard.err{border-color:var(--accent)}
+
+/* ---------- icons and alignment ----------
+   Icons carry the class "lead", which the app also uses for intro paragraphs (18px bottom margin, muted, 62ch).
+   That pushed every heading icon up out of line. Icons now sit on the text's centre line everywhere. */
+html body .ico{display:inline-block;flex:none;vertical-align:-.18em;max-width:none}
+html body .ico.lead{margin:0;margin-inline-end:.45em;max-width:none;color:inherit;font-size:inherit;line-height:1}
+html body h1:has(>.ico.lead),html body h2:has(>.ico.lead),html body h3:has(>.ico.lead),html body h4:has(>.ico.lead),html body summary:has(>.ico.lead),html body .card>b:has(>.ico.lead){display:flex;align-items:center;gap:0}
+html body h2.sec .ico,html body h3 .ico,html body h4 .ico{color:var(--ink)}
+html body .btn:has(>.ico),html body .toggle:has(>.ico),html body .pill:has(>.ico),html body .linkbtn:has(>.ico),html body .mchip:has(>.ico),html body .vote:has(>.ico){display:inline-flex;align-items:center;justify-content:center;gap:.4em}
+html body .btn>.ico.lead,html body .toggle>.ico.lead,html body .pill>.ico.lead,html body .linkbtn>.ico.lead,html body .mchip>.ico.lead{margin-inline-end:0}
+html body .ico.lead + br{display:none}
+/* even badge cards, and play buttons that never squash */
+html body .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+html body .badge{min-width:0;height:100%}
+html body .pbtns .btn{white-space:nowrap}
+@media (max-width:640px){
+  html body .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  html body .pbtns .btn:first-child{grid-column:1/-1}
+  html body .pbtns .btn{padding:10px 12px;font-size:.9rem}
+  html body .badges{grid-template-columns:1fr 1fr}
+}

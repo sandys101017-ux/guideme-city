@@ -110,7 +110,7 @@ Without Supabase, accounts are saved on each device. To use real accounts that w
 - **Through Claude:** ask in the chat. Changes are tested, then pushed here, and Netlify publishes them.
 - **On GitHub:** open a file, click ✏️, edit, then **Commit changes**. For bigger edits, press `.` on the repo page to open the web editor.
 - **Hold updates for approval:** turn on **Netlify → Deploys → Stop auto publishing**, then click **Publish deploy** when you're ready.
-- **Phones keep an offline copy.** After a big change, raise the number in `guideme-v11` in `sw.js` so everyone gets the new version.
+- **Phones keep an offline copy.** After a big change, raise the number in `guideme-v12` in `sw.js` so everyone gets the new version.
 - **Partners and admin page:** add `#partners` to the site address while logged in.
 
 ## Features

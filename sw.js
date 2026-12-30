@@ -1,7 +1,7 @@
 // GuideMe City service worker: lets the app open offline and load fast.
 // Pages load fresh from the network when online; other files are served from the
 // phone's copy and quietly refreshed in the background. Live data (/api/...) is never stored.
-const VERSION = "guideme-v11";
+const VERSION = "guideme-v12";
 const CORE = ["/", "/index.html", "/css/app.css", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", e => {
