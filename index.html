@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GuideMe">
+<title>GuideMe City</title>
+<meta name="claude:search" content="A phone-first city travel guide app. Pick a destination to browse places, food, local tips, tour guides and tickets, plan a day on a map, and keep trip tools like packing lists, expenses and a passport of stamps. Dark cinematic design with city photos and a 3D globe. Also known as a travel planner or tourist guide app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Caveat:wght@500;700&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/theme.css">
+<script>try{var b=JSON.parse(localStorage.getItem('gm-bg')||'null');if(b){var r=document.documentElement.style;r.setProperty('--bgimg-op',b.op);r.setProperty('--bgimg-blur',b.blur+'px');r.setProperty('--bgimg-pos',b.x+'% '+b.y+'%')}}catch(e){}</script>
+</head>
+<body>
+<div class="bgfx" aria-hidden="true"></div>
+<header class="top">
+  <div class="wrap">
+    <button class="brand" id="homeBtn" aria-label="GuideMe City home"><span class="blogo">🧭</span><span class="btxt">GuideMe<span class="gdot">.</span>City</span></button>
+    <button class="dest" id="destBtn"></button>
+    <span class="grow"></span>
+    <select class="cursel" id="curSel" aria-label="Show prices in">
+      <option value="local">Local currency</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>INR</option>
+    </select>
+    <button class="cursel" id="langBtn" style="cursor:pointer">العربية</button>
+    <button class="cursel" id="settingsBtn" aria-label="Settings">⚙️</button>
+    <button class="acct" id="searchBtn" aria-label="Search places and pages (press /)">🔍</button>
+    <button class="acct" id="chatBtn" aria-label="Traveller chat" title="Traveller chat">💬</button>
+    <button class="acct" id="acctBtn" aria-label="Your account">👤</button>
+    <button class="cart-btn" id="cartBtn">Tickets (0)</button>
+  </div>
+</header>
+<div class="offline-bar" id="offBar" hidden>You’re offline. Your saved tickets and plans still work.</div>
+
+<div class="wrap">
+  <div id="auth" hidden></div>
+  <div id="home"></div>
+  <div id="cityView" hidden>
+    <section class="hero" id="hero"></section>
+    <nav class="mainnav" id="mainnav" aria-label="Sections"></nav>
+    <nav class="subnav" id="subnav" role="tablist"></nav>
+    <main id="view"></main>
+  </div>
+  <footer class="foot"><span class="small">GuideMe City</span></footer>
+</div>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<button class="totop" id="toTop" aria-label="Back to top" hidden>↑</button>
+<button class="aifab" id="aiFab" aria-label="Open the AI trip planner">✨ Ask AI</button>
+
+<!-- libraries -->
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/vendor/three.min.js"></script>
+
+<!-- app (loaded in this order) -->
+<script src="js/config.js"></script>
+<script src="js/01-data.js"></script>
+<script src="js/02-state-helpers.js"></script>
+<script src="js/03-views.js"></script>
+<script src="js/04-city-generator.js"></script>
+<script src="js/05-account-backup.js"></script>
+<script src="js/06-snapshots.js"></script>
+<script src="js/07-world-data.js"></script>
+<script src="js/08-sky-globe-games.js"></script>
+<script src="js/09-login.js"></script>
+<script src="js/10-globe-3d.js"></script>
+<script src="js/11-trip-tools.js"></script>
+<script src="js/12-city-overview.js"></script>
+<script src="js/13-extras.js"></script>
+<script src="js/14-fun-tools.js"></script>
+<script src="js/15-home-and-features.js"></script>
+<script src="js/16-backgrounds-motion.js"></script>
+<script src="js/17-cloud-supabase.js"></script>
+<script src="js/18-sheet-chat-dialogs.js"></script>
+<script src="js/19-events-start.js"></script>
+<script src="js/20-world-guides.js"></script>
+<script src="js/21-new-look.js"></script>
+<script src="js/22-alive.js"></script>
+</body>
+</html>
